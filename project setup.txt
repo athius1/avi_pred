@@ -1,0 +1,193 @@
+AVIATOR ANALYZER
+Web Application & Dashboard
+Project requirements, data-entry design, Excel import format, analytics and simulation
+
+Item	Specification
+Project type	Mobile-friendly Python web application
+Primary purpose	Record historical Aviator round data, analyse descriptive statistics, and test hypothetical strategies in simulations
+Primary users	Individual user / administrator
+Data entry methods	Manual web form and Excel workbook (.xlsx) import
+Key data fields	Round start time and multiplier value
+Suggested technology	Python, Streamlit, pandas, SQLite; deploy to a suitable hosting service
+
+Important limitation
+The application is a historical-data analyser and strategy simulator. It must not claim to predict the next crash point or guarantee winnings. Previous multipliers do not establish what the next independent game round will produce. Simulations are hypothetical and do not represent real betting outcomes.
+
+ 1. Project overview
+Build a responsive web app that lets the user record Aviator round results manually or import them from an Excel file. Each record must include the round's start time and the final multiplier value. The app stores the records, validates them, and refreshes dashboard statistics and charts.
+Project objectives
+•	Provide a simple dashboard that works on Android phones, tablets and desktop browsers.
+•	Allow one round at a time to be entered through a web form.
+•	Allow many rounds to be imported from an Excel workbook.
+•	Store the timestamp and multiplier for every round, with clear timezone handling.
+•	Show transparent descriptive statistics, historical distributions and streak summaries.
+•	Provide a simulator for testing user-defined cash-out targets and stake assumptions without placing real bets.
+•	Allow the user to review, search, correct, delete and export recorded data.
+2. User roles and access
+Role	Permissions
+Administrator / owner	Access dashboard; add, edit and delete rounds; import/export Excel; manage data; run analysis and simulations; configure timezone and preferences.
+Viewer (optional future role)	View dashboard, charts and reports; cannot change or delete stored records.
+
+For the first version, a single-user administrator login is sufficient. If the app is later shared with other users, add authentication and separate user-owned datasets.
+3. Data model: one row per round
+The central dataset must contain one record for each completed round. The required fields are round start time and multiplier. The app may generate an internal record ID and round sequence number.
+Field	Required?	Format / example	Meaning
+round_id	System-generated	e.g. 000001	Unique internal identifier.
+start_time	Yes	2026-12-14 01:20:00	Date and time when the round started.
+multiplier	Yes	1.22	Final multiplier for that completed round; store as a numeric value, not text such as '1.22x'.
+source	Optional	Manual / Excel import	How the record was added.
+notes	Optional	Correction / import batch	Optional explanation or audit note.
+created_at	System-generated	Timestamp	When the record was added to the app.
+
+Timestamp and ordering rules
+•	Use a consistent date-time format in the web form and Excel template: YYYY-MM-DD HH:MM:SS.
+•	Store timestamps consistently (preferably UTC internally) and display them in the user's selected timezone.
+•	Make the timezone visible in the import screen and dashboard. Do not silently assume a timezone for ambiguous imported timestamps.
+•	Sort rounds by start_time. If two records have the same timestamp, retain a stable import order or ask the user to resolve the duplicate.
+•	The app must not invent missing start times. Rows without a valid start_time or multiplier should be rejected or sent to an error review list.
+4. Dashboard layout and values
+The dashboard should be mobile-first. On a phone, summary cards should stack or use a compact two-column grid. Filters should remain easy to reach without horizontal scrolling.
+Dashboard section	Values / controls to display
+Top summary cards	Total rounds recorded; average multiplier; median multiplier; lowest multiplier; highest multiplier; selected date range.
+Threshold statistics	Count and percentage of rounds below 1.20x, below 1.50x, below 2.00x, at/above 2.00x, and at/above 5.00x. Make thresholds configurable.
+Round history table	Round start time, multiplier, source, record ID; search, sort, date filter, edit and delete actions.
+Multiplier chart	Time-ordered multiplier chart; allow zoom/filter by date range. Avoid presenting it as a forecast.
+Distribution chart	Histogram or grouped bands such as below 1.20x, 1.20–1.49x, 1.50–1.99x, 2.00–4.99x and 5.00x or higher.
+Streak analysis	Historical consecutive counts below a chosen threshold, longest observed streak, and recent streaks.
+Import status	Rows detected, rows accepted, rows rejected, duplicates detected, and downloadable error report.
+Simulation panel	Starting virtual balance, stake per round, cash-out target, number of rounds, simulated wins/losses, final virtual balance and drawdown.
+
+5. Manual web entry
+Provide an 'Add round' form with the following inputs:
+Input	Control	Validation
+Round start date	Date picker	Must be a valid date.
+Round start time	Time picker	Must be a valid time; show the selected timezone.
+Multiplier	Numeric input	Must be a positive number. Reject blank, zero, negative and non-numeric values.
+Notes	Optional text field	Optional; limit length to a reasonable amount.
+Save round	Button	Save only after validation; show confirmation and refresh dashboard.
+
+After saving, show the new record in the history table. If the same start time and multiplier already exist, warn about a possible duplicate and let the user review it before saving another copy.
+6. Excel import requirements
+Provide an 'Import Excel' page with a file picker for .xlsx files, a template download, a preview of the first rows, column mapping, timezone selection, validation results and a final confirmation before importing.
+Required Excel worksheet
+Use a worksheet named 'Rounds'. The first row contains these exact column headings:
+start_time	multiplier	notes (optional)
+2026-12-14 01:20:00	1.22	Example row
+2026-12-14 01:22:00	3.71	
+2026-12-14 01:24:00	1.47	Entered from history
+
+The values above are sample data for demonstrating the format only. They are not verified game results.
+Import workflow
+1.	User selects an .xlsx workbook.
+2.	App reads the 'Rounds' worksheet and checks that required columns are present.
+3.	App previews the data and displays the timezone that will be applied to the timestamps.
+4.	App validates every row: valid date/time, positive numeric multiplier, and non-empty required values.
+5.	App identifies possible duplicates against existing records and within the uploaded workbook.
+6.	App shows accepted and rejected row counts and lets the user download an error report with row numbers and reasons.
+7.	User confirms import. Only valid, confirmed rows are saved.
+8.	Dashboard refreshes and the import batch is recorded for traceability.
+Excel import rules
+•	Accept numeric multiplier cells such as 1.22. Optionally clean text values such as '1.22x' only when the number can be parsed unambiguously.
+•	Do not treat commas, blank cells, formulas with errors or text labels as valid multiplier values.
+•	Do not silently discard invalid rows; report them clearly.
+•	Offer 'skip duplicates' as the safe default. Provide a review option rather than overwriting existing records automatically.
+•	Support a downloadable blank Excel template with the required column headings and sample rows.
+7. Analysis and reporting
+Analysis should describe the imported historical dataset. Every metric must state the selected date range and number of rounds included.
+Analysis	Definition / display
+Average	Arithmetic mean of recorded multipliers.
+Median	Middle value after sorting recorded multipliers.
+Minimum / maximum	Smallest and largest recorded multiplier.
+Threshold frequency	Count and percentage of rounds meeting a threshold, e.g. multiplier below 2.00x.
+Distribution	Counts and percentages in configurable multiplier bands.
+Streaks	Observed consecutive rounds meeting a chosen historical condition.
+Time patterns	Descriptive summaries by hour or day, only where there is enough data; label sample sizes.
+Data quality	Missing values, invalid rows, duplicates and timestamp coverage.
+
+Do not label a historical frequency as the probability of the next round unless a justified statistical model and its assumptions are clearly explained. Avoid statements such as 'the next round will be high' or 'a crash is due'.
+8. Strategy simulator (virtual only)
+The simulator replays a selected historical sequence using hypothetical settings. It must not connect to the betting website, place wagers, or claim to forecast future rounds.
+Setting / output	Description
+Starting virtual balance	User-defined test balance, e.g. 100,000 UGX.
+Virtual stake	Fixed stake per simulated round, e.g. 1,000 UGX.
+Cash-out target	User-defined multiplier, e.g. 1.50x or 2.00x.
+Replay order	Use the selected historical rounds in timestamp order.
+Win/loss rule	A round is a simulated win only if its recorded final multiplier reaches the selected target; otherwise the virtual stake is lost.
+Outputs	Number of simulated wins and losses, gross returns, net virtual result, ending balance, maximum drawdown and balance-over-time chart.
+
+Clearly disclose that replaying past results is not a prediction and does not prove a strategy will perform the same way in future rounds. Include configurable assumptions for payout/return treatment and explain them.
+9. Technical design
+Component	Suggested choice	Responsibility
+Web interface	Streamlit	Responsive dashboard, forms, file upload, charts and filters.
+Application logic	Python	Validation, calculations, imports, exports and simulations.
+Data processing	pandas / openpyxl	Read Excel files and calculate summaries.
+Database	SQLite for first version	Persist rounds, import batches and settings.
+Charts	Streamlit charts / Plotly	Time series, distributions and simulation results.
+Hosting	Streamlit Community Cloud or another Python host	Publish the web app; check current plan limits and data persistence before production use.
+
+Suggested database tables
+•	rounds: round_id, start_time_utc, multiplier, source, notes, created_at.
+•	import_batches: batch_id, filename, imported_at, timezone, rows_seen, rows_accepted, rows_rejected.
+•	app_settings: selected_timezone, display_currency (optional), default thresholds and simulator preferences.
+•	users (future): user_id, username/email, password hash, role. Never store plain-text passwords.
+10. Main application pages
+Page	Purpose
+Dashboard	Summary cards, charts, date filters and latest rounds.
+Add Round	Manually enter start date, start time and multiplier.
+Import Excel	Upload, preview, validate and import workbook data.
+Round History	Search, filter, edit, delete and export records.
+Analysis	Thresholds, distribution, streaks and time-based summaries.
+Simulator	Replay historical data with virtual stake and cash-out assumptions.
+Settings	Timezone, thresholds, duplicate handling and data backup/export.
+
+11. Security, reliability and data protection
+•	Use login protection before making the app publicly accessible if records are private.
+•	Validate uploaded files and limit file size; accept only expected Excel formats.
+•	Keep database credentials and secrets out of source code.
+•	Provide regular database backup and a full Excel export.
+•	Require confirmation before bulk deletion or replacing records.
+•	Keep an import log so a user can identify when and how a batch was added.
+•	Do not request or store betting-site passwords, session cookies, payment details or account credentials.
+12. Acceptance criteria
+•	The web app opens and is usable on a modern Android browser.
+•	A user can manually add a round with start date, start time and multiplier.
+•	A user can download the Excel template and import a correctly formatted .xlsx file.
+•	The import preview shows accepted, rejected and possible duplicate rows before saving.
+•	Invalid rows are explained and are not silently imported.
+•	Saved records remain available after the user closes and reopens the app, subject to the selected host's persistence configuration.
+•	Dashboard metrics and charts update after new records are saved.
+•	The user can filter by date/time, search history and export records.
+•	The simulator can replay stored historical rounds and show clearly labelled virtual results.
+•	The app does not claim to predict the next multiplier or guarantee profit.
+13. Development phases
+Phase	Deliverable
+1. Foundation	Create Python project, app shell, database and responsive navigation.
+2. Data entry	Build manual round-entry form with timestamp and multiplier validation.
+3. Excel import	Create template download, upload, preview, validation and import log.
+4. History	Build searchable history table, edit/delete and Excel export.
+5. Dashboard	Add summary metrics, date filters, multiplier chart and distribution chart.
+6. Analysis	Add threshold frequencies, streak summaries and descriptive reports.
+7. Simulator	Add historical replay with virtual stakes and cash-out targets.
+8. Deployment	Publish the app, configure persistence, backups and access control.
+
+14. Decisions to confirm before implementation
+•	Timezone: choose the timezone used by the source timestamps. The app should make this setting visible and configurable.
+•	Start time meaning: confirm that this is the time the Aviator round begins, not the time the result was entered.
+•	Import policy: confirm whether duplicate rows should be skipped automatically (recommended) or reviewed individually.
+•	Access: decide whether the app is private to one administrator or shared with multiple accounts.
+•	Hosting: confirm the chosen host's database persistence and backup arrangements before relying on it for long-term records.
+Appendix A — Excel template example
+Create a worksheet named 'Rounds' with these columns:
+start_time	multiplier	notes
+2026-12-14 01:20:00	1.22	Example only
+2026-12-14 01:22:00	3.71	Example only
+2026-12-14 01:24:00	1.47	Example only
+2026-12-14 01:26:00	5.02	Example only
+
+Keep the multiplier column numeric. Keep the start_time column as a real Excel date/time value or use the documented YYYY-MM-DD HH:MM:SS text format consistently. Do not mix timezones in one workbook.
+Appendix B — Example dashboard filters
+•	Date range: today, last 24 hours, last 7 days, last 30 days, custom.
+•	Multiplier range: minimum and maximum values.
+•	Threshold: choose a value such as 1.50x or 2.00x for historical frequency and streak calculations.
+•	Import batch: view only records imported from a selected workbook.
+•	Timezone: display timestamps in the selected timezone.

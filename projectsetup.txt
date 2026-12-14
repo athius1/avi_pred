@@ -3,12 +3,12 @@ Web Application & Dashboard
 Project requirements, data-entry design, Excel import format, analytics and simulation
 
 Item	Specification
-Project type	Mobile-friendly Python web application
+Project type	Mobile-friendly Next.js web application
 Primary purpose	Record historical Aviator round data, analyse descriptive statistics, and test hypothetical strategies in simulations
 Primary users	Individual user / administrator
 Data entry methods	Manual web form and Excel workbook (.xlsx) import
 Key data fields	Round start time and multiplier value
-Suggested technology	Python, Streamlit, pandas, SQLite; deploy to a suitable hosting service
+Selected technology	Next.js and TypeScript, Supabase Auth/Postgres, browser-based .xlsx tools, Vercel
 
 Important limitation
 The application is a historical-data analyser and strategy simulator. It must not claim to predict the next crash point or guarantee winnings. Previous multipliers do not establish what the next independent game round will produce. Simulations are hypothetical and do not represent real betting outcomes.
@@ -117,19 +117,20 @@ Outputs	Number of simulated wins and losses, gross returns, net virtual result, 
 
 Clearly disclose that replaying past results is not a prediction and does not prove a strategy will perform the same way in future rounds. Include configurable assumptions for payout/return treatment and explain them.
 9. Technical design
-Component	Suggested choice	Responsibility
-Web interface	Streamlit	Responsive dashboard, forms, file upload, charts and filters.
-Application logic	Python	Validation, calculations, imports, exports and simulations.
-Data processing	pandas / openpyxl	Read Excel files and calculate summaries.
-Database	SQLite for first version	Persist rounds, import batches and settings.
-Charts	Streamlit charts / Plotly	Time series, distributions and simulation results.
-Hosting	Streamlit Community Cloud or another Python host	Publish the web app; check current plan limits and data persistence before production use.
+Component	Selected choice	Responsibility
+Web interface	Next.js App Router, React, TypeScript	Responsive dashboard, forms, Excel upload, charts and filters.
+Application logic	TypeScript client-side domain helpers	Validation, calculations, imports, exports and virtual simulations.
+Excel processing	read-excel-file and fflate	Read .xlsx files and generate templates/exports in the browser; uploads are limited to 5 MB.
+Database	Supabase Postgres	Persist rounds, import batches and timezone preferences.
+Authentication	Supabase Auth	Private email/password sign-in; administrator accounts are created in Supabase and public sign-ups are disabled.
+Charts	Responsive SVG and CSS charts	Display historical multipliers, distributions, hourly summaries and virtual balance.
+Hosting	Vercel	Deploy the Next.js application; configure Supabase URL and publishable anon key as environment variables.
 
 Suggested database tables
 •	rounds: round_id, start_time_utc, multiplier, source, notes, created_at.
 •	import_batches: batch_id, filename, imported_at, timezone, rows_seen, rows_accepted, rows_rejected.
 •	app_settings: selected_timezone, display_currency (optional), default thresholds and simulator preferences.
-•	users (future): user_id, username/email, password hash, role. Never store plain-text passwords.
+•	Authentication is handled by Supabase Auth; never store passwords in application tables or source code.
 10. Main application pages
 Page	Purpose
 Dashboard	Summary cards, charts, date filters and latest rounds.
@@ -161,21 +162,21 @@ Settings	Timezone, thresholds, duplicate handling and data backup/export.
 •	The app does not claim to predict the next multiplier or guarantee profit.
 13. Development phases
 Phase	Deliverable
-1. Foundation	Create Python project, app shell, database and responsive navigation.
-2. Data entry	Build manual round-entry form with timestamp and multiplier validation.
-3. Excel import	Create template download, upload, preview, validation and import log.
-4. History	Build searchable history table, edit/delete and Excel export.
-5. Dashboard	Add summary metrics, date filters, multiplier chart and distribution chart.
-6. Analysis	Add threshold frequencies, streak summaries and descriptive reports.
-7. Simulator	Add historical replay with virtual stakes and cash-out targets.
-8. Deployment	Publish the app, configure persistence, backups and access control.
+1. Foundation	Implemented: Next.js app shell, responsive navigation, Supabase schema and authenticated workspace.
+2. Data entry	Implemented: manual entry, positive multiplier validation, timezone conversion, duplicate warning and edit form.
+3. Excel import	Implemented: downloadable .xlsx template, preview, validation, duplicate review, error report and import-batch logging.
+4. History	Implemented: searchable and date-filtered records, pagination, edit/delete and Excel export.
+5. Dashboard	Implemented: summary metrics, date filters, historical multiplier line chart, distribution and threshold statistics.
+6. Analysis	Implemented: threshold frequencies, observed streaks and hourly summaries with a minimum sample size.
+7. Simulator	Implemented: historical virtual replay, win/loss counts, returns, net balance and maximum drawdown; no wagering integration.
+8. Deployment	Deployment-ready: Vercel configuration by framework detection, Supabase migration and environment-variable template. Follow README.md to connect projects and publish; live deployment requires the owner's credentials.
 
-14. Decisions to confirm before implementation
-•	Timezone: choose the timezone used by the source timestamps. The app should make this setting visible and configurable.
-•	Start time meaning: confirm that this is the time the Aviator round begins, not the time the result was entered.
-•	Import policy: confirm whether duplicate rows should be skipped automatically (recommended) or reviewed individually.
-•	Access: decide whether the app is private to one administrator or shared with multiple accounts.
-•	Hosting: confirm the chosen host's database persistence and backup arrangements before relying on it for long-term records.
+14. Implementation decisions
+•	Timezone: configurable in Settings; new projects default to UTC. Store round times in UTC.
+•	Start time meaning: the entered time is when the recorded round starts.
+•	Import policy: possible duplicates are skipped by default; the administrator can explicitly include them after reviewing the preview.
+•	Access: private administrator workspace. Disable public sign-ups in Supabase and create administrator accounts directly.
+•	Hosting: Vercel hosts the Next.js app; Supabase Postgres persists data. Configure backups in the Supabase project.
 Appendix A — Excel template example
 Create a worksheet named 'Rounds' with these columns:
 start_time	multiplier	notes
